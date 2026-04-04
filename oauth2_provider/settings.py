@@ -162,21 +162,31 @@ def perform_import(val, setting_name):
     If the given setting is a string import notation,
     then perform the necessary import or imports.
     """
-    pass
+    if val is None:
+        return None
+    elif isinstance(val, str):
+        return import_from_string(val, setting_name)
+    elif isinstance(val, (list, tuple)):
+        return [import_from_string(item, setting_name) for item in val]
+    return val
 
 
 def import_from_string(val, setting_name):
     """
     Attempt to import a class from a string representation.
     """
-    pass
+    try:
+        return import_string(val)
+    except ImportError as e:
+        msg = "Could not import %r for setting %r. %s: %s." % (val, setting_name, e.__class__.__name__, e)
+        raise ImportError(msg)
 
 
 class _PhonyHttpRequest(HttpRequest):
     _scheme = "http"
 
     def _get_scheme(self):
-        pass
+        return self._scheme
 
 
 class OAuth2ProviderSettings:
@@ -243,7 +253,8 @@ class OAuth2ProviderSettings:
         return val
 
     def validate_setting(self, attr, val):
-        pass
+        if not val and attr in self.mandatory:
+            raise AttributeError("OAuth2Provider setting: %s is mandatory" % attr)
 
     @property
     def server_kwargs(self):
@@ -259,7 +270,22 @@ class OAuth2ProviderSettings:
 
         {"token_generator": signed_token_generator(privkey, **kwargs)}
         """
-        pass
+        kwargs = {
+            key: getattr(self, value)
+            for key, value in [
+                ("token_expires_in", "ACCESS_TOKEN_EXPIRE_SECONDS"),
+                ("refresh_token_expires_in", "REFRESH_TOKEN_EXPIRE_SECONDS"),
+                ("token_generator", "ACCESS_TOKEN_GENERATOR"),
+                ("refresh_token_generator", "REFRESH_TOKEN_GENERATOR"),
+                ("verification_uri", "OAUTH_DEVICE_VERIFICATION_URI"),
+                ("verification_uri_complete", "OAUTH_DEVICE_VERIFICATION_URI_COMPLETE"),
+                ("interval", "DEVICE_FLOW_INTERVAL"),
+                ("user_code_generator", "OAUTH_DEVICE_USER_CODE_GENERATOR"),
+                ("pre_token", "OAUTH_PRE_TOKEN_VALIDATION"),
+            ]
+        }
+        kwargs.update(self.EXTRA_SERVER_KWARGS)
+        return kwargs
 
     def reload(self):
         for attr in self._cached_attrs:
@@ -276,14 +302,28 @@ class OAuth2ProviderSettings:
         If only an oauthlib request is available, a dummy django request is
         built from that and used to generate the URL.
         """
-        pass
+        if self.OIDC_ISS_ENDPOINT:
+            return self.OIDC_ISS_ENDPOINT
+        if isinstance(request, HttpRequest):
+            django_request = request
+        elif isinstance(request, Request):
+            django_request = _PhonyHttpRequest()
+            django_request.META = request.headers
+            if request.headers.get("X_DJANGO_OAUTH_TOOLKIT_SECURE", False):
+                django_request._scheme = "https"
+        else:
+            raise TypeError("request must be a django or oauthlib request: got %r" % request)
+        abs_url = django_request.build_absolute_uri(reverse("oauth2_provider:oidc-connect-discovery-info"))
+        return abs_url[: -len("/.well-known/openid-configuration")]
 
 
 oauth2_settings = OAuth2ProviderSettings(USER_SETTINGS, DEFAULTS, IMPORT_STRINGS, MANDATORY)
 
 
 def reload_oauth2_settings(*args, **kwargs):
-    pass
+    setting = kwargs["setting"]
+    if setting == "OAUTH2_PROVIDER":
+        oauth2_settings.reload()
 
 
 setting_changed.connect(reload_oauth2_settings)
