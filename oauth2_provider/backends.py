@@ -14,22 +14,7 @@ class OAuth2Backend:
     """
 
     def authenticate(self, request=None, **credentials):
-        if request is not None:
-            try:
-                valid, request = OAuthLibCore.verify_request(request, scopes=[])
-            except ValueError as error:
-                if str(error) == "Invalid hex encoding in query string.":
-                    raise SuspiciousOperation(error)
-                else:
-                    raise
-            else:
-                if valid:
-                    return request.user
-
-        return None
+        pass
 
     def get_user(self, user_id):
-        try:
-            return UserModel.objects.get(pk=user_id)
-        except UserModel.DoesNotExist:
-            return None
+        pass

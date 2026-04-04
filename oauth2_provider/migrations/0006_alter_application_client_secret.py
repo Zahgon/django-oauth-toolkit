@@ -14,17 +14,11 @@ def forwards_func(apps, schema_editor):
     """
     Forward migration touches every application.client_secret which will cause it to be hashed if not already the case.
     """
-    Application = apps.get_model(settings.APPLICATION_MODEL)
-    applications = Application._default_manager.all()
-    for application in applications:
-        application.save(update_fields=['client_secret'])
+    pass
 
 
 def reverse_func(apps, schema_editor):
-    warning_color_code = "\033[93m"
-    end_color_code = "\033[0m"
-    msg = f"\n{warning_color_code}The previously hashed client_secret cannot be reverted, and it remains hashed{end_color_code}"
-    logger.warning(msg)
+    pass
 
 
 class Migration(migrations.Migration):

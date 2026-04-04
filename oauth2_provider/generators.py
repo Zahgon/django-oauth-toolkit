@@ -19,27 +19,23 @@ class ClientIdGenerator(BaseHashGenerator):
         Generate a client_id for Basic Authentication scheme without colon char
         as in https://rfc-editor.org/rfc/rfc2617.html#section-2
         """
-        return oauthlib_generate_client_id(length=40, chars=UNICODE_ASCII_CHARACTER_SET)
+        pass
 
 
 class ClientSecretGenerator(BaseHashGenerator):
     def hash(self):
-        length = oauth2_settings.CLIENT_SECRET_GENERATOR_LENGTH
-        chars = UNICODE_ASCII_CHARACTER_SET
-        return oauthlib_generate_client_id(length=length, chars=chars)
+        pass
 
 
 def generate_client_id():
     """
     Generate a suitable client id
     """
-    client_id_generator = oauth2_settings.CLIENT_ID_GENERATOR_CLASS()
-    return client_id_generator.hash()
+    pass
 
 
 def generate_client_secret():
     """
     Generate a suitable client secret
     """
-    client_secret_generator = oauth2_settings.CLIENT_SECRET_GENERATOR_CLASS()
-    return client_secret_generator.hash()
+    pass

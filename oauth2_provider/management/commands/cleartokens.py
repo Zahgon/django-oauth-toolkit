@@ -7,4 +7,4 @@ class Command(BaseCommand):  # pragma: no cover
     help = "Can be run as a cronjob or directly to clean out expired tokens"
 
     def handle(self, *args, **options):
-        clear_expired()
+        pass

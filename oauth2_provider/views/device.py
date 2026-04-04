@@ -27,16 +27,7 @@ class DeviceAuthorizationView(OAuthLibMixin, View):
     server_class = DeviceApplicationServer
 
     def post(self, request, *args, **kwargs):
-        headers, response, status = self.create_device_authorization_response(request)
-
-        if status != 200:
-            return http.JsonResponse(data=json.loads(response), status=status, headers=headers)
-
-        device_request = DeviceRequest(client_id=request.POST["client_id"], scope=request.POST.get("scope"))
-        device_response = DeviceCodeResponse(**response)
-        create_device_grant(device_request, device_response)
-
-        return http.JsonResponse(data=response, status=status, headers=headers)
+        pass
 
 
 class DeviceGrantForm(forms.Form):
@@ -55,24 +46,7 @@ class DeviceGrantForm(forms.Form):
         * user_code_already_used: if the device grant associated with the user_code has been already
          approved or denied. The only accepted state of the device grant is AUTHORIZATION_PENDING.
         """
-        cleaned_data = super().clean()
-        user_code: str = cleaned_data["user_code"]
-        try:
-            device_grant: DeviceGrant = get_device_grant_model().objects.get(user_code=user_code)
-        except DeviceGrant.DoesNotExist:
-            raise ValidationError("Incorrect user code", code="incorrect_user_code")
-
-        if device_grant.is_expired():
-            raise ValidationError("Expired user code", code="expired_user_code")
-
-        # User of device has already made their decision for this device.
-        if device_grant.status != device_grant.AUTHORIZATION_PENDING:
-            raise ValidationError("User code has already been used", code="user_code_already_used")
-
-        # Make the device_grant available to the View, saving one additional db call.
-        cleaned_data["device_grant"] = device_grant
-
-        return user_code
+        pass
 
 
 class DeviceUserCodeView(LoginRequiredMixin, FormView):
@@ -91,13 +65,7 @@ class DeviceUserCodeView(LoginRequiredMixin, FormView):
     form_class = DeviceGrantForm
 
     def get_success_url(self):
-        return reverse(
-            "oauth2_provider:device-confirm",
-            kwargs={
-                "client_id": self.device_grant.client_id,
-                "user_code": self.device_grant.user_code,
-            },
-        )
+        pass
 
     def form_valid(self, form):
         """
@@ -106,14 +74,7 @@ class DeviceUserCodeView(LoginRequiredMixin, FormView):
         get_success_url, redirecting to the URL with the URL params pointing
         to the current device.
         """
-        device_grant: DeviceGrant = form.cleaned_data["device_grant"]
-
-        device_grant.user = self.request.user
-        device_grant.save(update_fields=["user"])
-
-        self.device_grant = device_grant
-
-        return super().form_valid(form)
+        pass
 
 
 class DeviceConfirmForm(forms.Form):
@@ -137,22 +98,10 @@ class DeviceConfirmView(LoginRequiredMixin, FormView):
         Returns the DeviceGrant object in the AUTHORIZATION_PENDING state identified
         by the slugs client_id and user_code. Raises Http404 if not found.
         """
-        client_id, user_code = self.kwargs.get("client_id"), self.kwargs.get("user_code")
-        return get_object_or_404(
-            DeviceGrant,
-            client_id=client_id,
-            user_code=user_code,
-            status=DeviceGrant.AUTHORIZATION_PENDING,
-        )
+        pass
 
     def get_success_url(self):
-        return reverse(
-            "oauth2_provider:device-grant-status",
-            kwargs={
-                "client_id": self.kwargs["client_id"],
-                "user_code": self.kwargs["user_code"],
-            },
-        )
+        pass
 
     def get(self, request, *args, **kwargs):
         """
@@ -160,27 +109,14 @@ class DeviceConfirmView(LoginRequiredMixin, FormView):
         are correct (i.e. there exists a device grant in the db that corresponds to the URL
         params) by calling .get_object()
         """
-        _ = self.get_object()  # raises 404 if URL parameters are incorrect
-        return super().get(request, args, kwargs)
+        pass
 
     def form_valid(self, form):
         """
         Uses get_object() to retrieves the DeviceGrant object and updates its state
         to authorized or denied, based on the user input.
         """
-        device = self.get_object()
-        action = form.cleaned_data["action"]
-
-        if action == "accept":
-            device.status = device.AUTHORIZED
-            device.save(update_fields=["status"])
-            return super().form_valid(form)
-        elif action == "deny":
-            device.status = device.DENIED
-            device.save(update_fields=["status"])
-            return super().form_valid(form)
-        else:
-            return http.HttpResponseBadRequest()
+        pass
 
 
 class DeviceGrantStatusView(LoginRequiredMixin, DetailView):
@@ -192,5 +128,4 @@ class DeviceGrantStatusView(LoginRequiredMixin, DetailView):
     template_name = "oauth2_provider/device/device_grant_status.html"
 
     def get_object(self):
-        client_id, user_code = self.kwargs.get("client_id"), self.kwargs.get("user_code")
-        return get_object_or_404(DeviceGrant, client_id=client_id, user_code=user_code)
+        pass

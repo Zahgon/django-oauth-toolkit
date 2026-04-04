@@ -26,34 +26,7 @@ class IntrospectTokenView(ClientProtectedScopedResourceView):
 
     @staticmethod
     def get_token_response(token_value=None):
-        if token_value is None:
-            return JsonResponse(
-                {"error": "invalid_request", "error_description": "Token parameter is missing."},
-                status=400,
-            )
-        try:
-            token_checksum = hashlib.sha256(token_value.encode("utf-8")).hexdigest()
-            token = (
-                get_access_token_model()
-                .objects.select_related("user", "application")
-                .get(token_checksum=token_checksum)
-            )
-        except ObjectDoesNotExist:
-            return JsonResponse({"active": False}, status=200)
-        else:
-            if token.is_valid():
-                data = {
-                    "active": True,
-                    "scope": token.scope,
-                    "exp": int(calendar.timegm(token.expires.timetuple())),
-                }
-                if token.application:
-                    data["client_id"] = token.application.client_id
-                if token.user:
-                    data["username"] = token.user.get_username()
-                return JsonResponse(data)
-            else:
-                return JsonResponse({"active": False}, status=200)
+        pass
 
     def get(self, request, *args, **kwargs):
         """
@@ -65,7 +38,7 @@ class IntrospectTokenView(ClientProtectedScopedResourceView):
         :param kwargs:
         :return:
         """
-        return self.get_token_response(request.GET.get("token", None))
+        pass
 
     def post(self, request, *args, **kwargs):
         """
@@ -77,4 +50,4 @@ class IntrospectTokenView(ClientProtectedScopedResourceView):
         :param kwargs:
         :return:
         """
-        return self.get_token_response(request.POST.get("token", None))
+        pass

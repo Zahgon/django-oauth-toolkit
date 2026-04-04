@@ -94,8 +94,7 @@ class OAuthLibMixin:
 
         :param request: The current django.http.HttpRequest object
         """
-        core = self.get_oauthlib_core()
-        return core.validate_authorization_request(request)
+        pass
 
     def create_authorization_response(self, request, scopes, credentials, allow):
         """
@@ -108,11 +107,7 @@ class OAuthLibMixin:
                            `client_id`, `state`, `redirect_uri` and `response_type`
         :param allow: True if the user authorize the client, otherwise False
         """
-        # TODO: move this scopes conversion from and to string into a utils function
-        scopes = scopes.split(" ") if scopes else []
-
-        core = self.get_oauthlib_core()
-        return core.create_authorization_response(request, scopes, credentials, allow)
+        pass
 
     def create_device_authorization_response(self, request: HttpRequest):
         """
@@ -120,8 +115,7 @@ class OAuthLibMixin:
         instance.
         :param request: The current django.http.HttpRequest object
         """
-        core = self.get_oauthlib_core()
-        return core.create_device_authorization_response(request)
+        pass
 
     def create_token_response(self, request):
         """
@@ -129,8 +123,7 @@ class OAuthLibMixin:
 
         :param request: The current django.http.HttpRequest object
         """
-        core = self.get_oauthlib_core()
-        return core.create_token_response(request)
+        pass
 
     def create_revocation_response(self, request):
         """
@@ -139,8 +132,7 @@ class OAuthLibMixin:
 
         :param request: The current django.http.HttpRequest object
         """
-        core = self.get_oauthlib_core()
-        return core.create_revocation_response(request)
+        pass
 
     def create_userinfo_response(self, request):
         """
@@ -149,8 +141,7 @@ class OAuthLibMixin:
 
         :param request: The current django.http.HttpRequest object
         """
-        core = self.get_oauthlib_core()
-        return core.create_userinfo_response(request)
+        pass
 
     def verify_request(self, request):
         """
@@ -158,22 +149,14 @@ class OAuthLibMixin:
 
         :param request: The current django.http.HttpRequest object
         """
-        core = self.get_oauthlib_core()
-
-        try:
-            return core.verify_request(request, scopes=self.get_scopes())
-        except ValueError as error:
-            if str(error) == "Invalid hex encoding in query string.":
-                raise SuspiciousOperation(error)
-            else:
-                raise
+        pass
 
     def get_scopes(self):
         """
         This should return the list of scopes required to access the resources.
         By default it returns an empty list.
         """
-        return []
+        pass
 
     def error_response(self, error, **kwargs):
         """
@@ -181,24 +164,7 @@ class OAuthLibMixin:
 
         :param error: :attr:`OAuthToolkitError`
         """
-        oauthlib_error = error.oauthlib_error
-
-        redirect_uri = oauthlib_error.redirect_uri or ""
-        separator = "&" if "?" in redirect_uri else "?"
-
-        error_response = {
-            "error": oauthlib_error,
-            "url": redirect_uri + separator + oauthlib_error.urlencoded,
-        }
-        error_response.update(kwargs)
-
-        # If we got a malicious redirect_uri or client_id, we will *not* redirect back to the URL.
-        if isinstance(error, FatalClientError):
-            redirect = False
-        else:
-            redirect = True
-
-        return redirect, error_response
+        pass
 
     def authenticate_client(self, request):
         """Returns a boolean representing if client is authenticated with client credentials
@@ -206,8 +172,7 @@ class OAuthLibMixin:
 
         :param request: The current django.http.HttpRequest object
         """
-        core = self.get_oauthlib_core()
-        return core.authenticate_client(request)
+        pass
 
 
 class ScopedResourceMixin:
@@ -223,13 +188,7 @@ class ScopedResourceMixin:
 
         :param args: Support scopes injections from the outside (not yet implemented)
         """
-        if self.required_scopes is None:
-            raise ImproperlyConfigured(
-                "ProtectedResourceMixin requires either a definition of 'required_scopes'"
-                " or an implementation of 'get_scopes()'"
-            )
-        else:
-            return self.required_scopes
+        pass
 
 
 class ProtectedResourceMixin(OAuthLibMixin):
@@ -240,16 +199,7 @@ class ProtectedResourceMixin(OAuthLibMixin):
 
     def dispatch(self, request, *args, **kwargs):
         # let preflight OPTIONS requests pass
-        if request.method.upper() == "OPTIONS":
-            return super().dispatch(request, *args, **kwargs)
-
-        # check if the request is valid and the protected resource may be accessed
-        valid, r = self.verify_request(request)
-        if valid:
-            request.resource_owner = r.user
-            return super().dispatch(request, *args, **kwargs)
-        else:
-            return HttpResponseForbidden()
+        pass
 
 
 class ReadWriteScopedResourceMixin(ScopedResourceMixin, OAuthLibMixin):
@@ -273,18 +223,10 @@ class ReadWriteScopedResourceMixin(ScopedResourceMixin, OAuthLibMixin):
         return super().__new__(cls, *args, **kwargs)
 
     def dispatch(self, request, *args, **kwargs):
-        if request.method.upper() in SAFE_HTTP_METHODS:
-            self.read_write_scope = oauth2_settings.READ_SCOPE
-        else:
-            self.read_write_scope = oauth2_settings.WRITE_SCOPE
-
-        return super().dispatch(request, *args, **kwargs)
+        pass
 
     def get_scopes(self, *args, **kwargs):
-        scopes = super().get_scopes(*args, **kwargs)
-
-        # this returns a copy so that self.required_scopes is not modified
-        return scopes + [self.read_write_scope]
+        pass
 
 
 class ClientProtectedResourceMixin(OAuthLibMixin):
@@ -295,21 +237,7 @@ class ClientProtectedResourceMixin(OAuthLibMixin):
 
     def dispatch(self, request, *args, **kwargs):
         # let preflight OPTIONS requests pass
-        if request.method.upper() == "OPTIONS":
-            return super().dispatch(request, *args, **kwargs)
-        # Validate either with HTTP basic or client creds in request body.
-        # TODO: Restrict to POST.
-        valid = self.authenticate_client(request)
-        if not valid:
-            # Alternatively allow access tokens
-            # check if the request is valid and the protected resource may be accessed
-            valid, r = self.verify_request(request)
-            if valid:
-                request.resource_owner = r.user
-                return super().dispatch(request, *args, **kwargs)
-            return HttpResponseForbidden()
-        else:
-            return super().dispatch(request, *args, **kwargs)
+        pass
 
 
 class OIDCOnlyMixin:
@@ -328,12 +256,7 @@ class OIDCOnlyMixin:
     )
 
     def dispatch(self, *args, **kwargs):
-        if not oauth2_settings.OIDC_ENABLED:
-            if settings.DEBUG:
-                raise ImproperlyConfigured(self.debug_error_message)
-            log.warning(self.debug_error_message)
-            return HttpResponseNotFound()
-        return super().dispatch(*args, **kwargs)
+        pass
 
 
 class OIDCLogoutOnlyMixin(OIDCOnlyMixin):
@@ -352,9 +275,4 @@ class OIDCLogoutOnlyMixin(OIDCOnlyMixin):
     )
 
     def dispatch(self, *args, **kwargs):
-        if not oauth2_settings.OIDC_RP_INITIATED_LOGOUT_ENABLED:
-            if settings.DEBUG:
-                raise ImproperlyConfigured(self.debug_error_message)
-            log.warning(self.debug_error_message)
-            return HttpResponseNotFound()
-        return super().dispatch(*args, **kwargs)
+        pass

@@ -33,28 +33,12 @@ logger = logging.getLogger(__name__)
 
 class ClientSecretField(models.CharField):
     def pre_save(self, model_instance, add):
-        secret = getattr(model_instance, self.attname)
-        should_be_hashed = getattr(model_instance, "hash_client_secret", True)
-        if not should_be_hashed:
-            return super().pre_save(model_instance, add)
-
-        try:
-            hasher = identify_hasher(secret)
-            logger.debug(f"{model_instance}: {self.attname} is already hashed with {hasher}.")
-        except ValueError:
-            logger.debug(f"{model_instance}: {self.attname} is not hashed; hashing it now.")
-            hashed_secret = make_password(secret, hasher=oauth2_settings.CLIENT_SECRET_HASHER)
-            setattr(model_instance, self.attname, hashed_secret)
-            return hashed_secret
-        return super().pre_save(model_instance, add)
+        pass
 
 
 class TokenChecksumField(models.CharField):
     def pre_save(self, model_instance, add):
-        token = getattr(model_instance, "token")
-        checksum = hashlib.sha256(token.encode("utf-8")).hexdigest()
-        setattr(model_instance, self.attname, checksum)
-        return super().pre_save(model_instance, add)
+        pass
 
 
 class AbstractApplication(models.Model):
@@ -164,17 +148,7 @@ class AbstractApplication(models.Model):
         """
         Returns the default redirect_uri, *if* only one is registered.
         """
-        if self.redirect_uris:
-            uris = self.redirect_uris.split()
-            if len(uris) == 1:
-                return self.redirect_uris.split().pop(0)
-            raise errors.MissingRedirectURIError()
-
-        assert False, (
-            "If you are using implicit, authorization_code "
-            "or all-in-one grant_type, you must define "
-            "redirect_uris field in your Application model"
-        )
+        pass
 
     def redirect_uri_allowed(self, uri):
         """
@@ -182,7 +156,7 @@ class AbstractApplication(models.Model):
 
         :param uri: Url to check
         """
-        return redirect_to_uri_allowed(uri, self.redirect_uris.split())
+        pass
 
     def post_logout_redirect_uri_allowed(self, uri):
         """
@@ -190,7 +164,7 @@ class AbstractApplication(models.Model):
 
         :param uri: URI to check
         """
-        return redirect_to_uri_allowed(uri, self.post_logout_redirect_uris.split())
+        pass
 
     def origin_allowed(self, origin):
         """
@@ -198,77 +172,23 @@ class AbstractApplication(models.Model):
 
         :param origin: Origin to check
         """
-        return self.allowed_origins and is_origin_allowed(origin, self.allowed_origins.split())
+        pass
 
     def clean(self):
-        from django.core.exceptions import ValidationError
-
-        grant_types = (
-            AbstractApplication.GRANT_AUTHORIZATION_CODE,
-            AbstractApplication.GRANT_IMPLICIT,
-            AbstractApplication.GRANT_OPENID_HYBRID,
-        )
-        hs_forbidden_grant_types = (
-            AbstractApplication.GRANT_IMPLICIT,
-            AbstractApplication.GRANT_OPENID_HYBRID,
-        )
-
-        redirect_uris = self.redirect_uris.strip().split()
-        allowed_schemes = set(s.lower() for s in self.get_allowed_schemes())
-
-        if redirect_uris:
-            validator = AllowedURIValidator(
-                allowed_schemes,
-                name="redirect uri",
-                allow_path=True,
-                allow_query=True,
-                allow_hostname_wildcard=oauth2_settings.ALLOW_URI_WILDCARDS,
-            )
-            for uri in redirect_uris:
-                validator(uri)
-
-        elif self.authorization_grant_type in grant_types:
-            raise ValidationError(
-                _("redirect_uris cannot be empty with grant_type {grant_type}").format(
-                    grant_type=self.authorization_grant_type
-                )
-            )
-        allowed_origins = self.allowed_origins.strip().split()
-        if allowed_origins:
-            # oauthlib allows only https scheme for CORS
-            validator = AllowedURIValidator(
-                oauth2_settings.ALLOWED_SCHEMES,
-                "allowed origin",
-                allow_hostname_wildcard=oauth2_settings.ALLOW_URI_WILDCARDS,
-            )
-            for uri in allowed_origins:
-                validator(uri)
-
-        if self.algorithm == AbstractApplication.RS256_ALGORITHM:
-            if not oauth2_settings.OIDC_RSA_PRIVATE_KEY:
-                raise ValidationError(_("You must set OIDC_RSA_PRIVATE_KEY to use RSA algorithm"))
-
-        if self.algorithm == AbstractApplication.HS256_ALGORITHM:
-            if any(
-                (
-                    self.authorization_grant_type in hs_forbidden_grant_types,
-                    self.client_type == Application.CLIENT_PUBLIC,
-                )
-            ):
-                raise ValidationError(_("You cannot use HS256 with public grants or clients"))
+        pass
 
     def get_absolute_url(self):
-        return reverse("oauth2_provider:detail", args=[str(self.pk)])
+        pass
 
     def get_allowed_schemes(self):
         """
         Returns the list of redirect schemes allowed by the Application.
         By default, returns `ALLOWED_REDIRECT_URI_SCHEMES`.
         """
-        return oauth2_settings.ALLOWED_REDIRECT_URI_SCHEMES
+        pass
 
     def allows_grant_type(self, *grant_types):
-        return self.authorization_grant_type in grant_types
+        pass
 
     def is_usable(self, request):
         """
@@ -276,22 +196,16 @@ class AbstractApplication(models.Model):
 
         :param request: The oauthlib.common.Request being processed.
         """
-        return True
+        pass
 
     @property
     def jwk_key(self):
-        if self.algorithm == AbstractApplication.RS256_ALGORITHM:
-            if not oauth2_settings.OIDC_RSA_PRIVATE_KEY:
-                raise ImproperlyConfigured("You must set OIDC_RSA_PRIVATE_KEY to use RSA algorithm")
-            return jwk_from_pem(oauth2_settings.OIDC_RSA_PRIVATE_KEY)
-        elif self.algorithm == AbstractApplication.HS256_ALGORITHM:
-            return jwk.JWK(kty="oct", k=base64url_encode(self.client_secret))
-        raise ImproperlyConfigured("This application does not support signed tokens")
+        pass
 
 
 class ApplicationManager(models.Manager):
     def get_by_natural_key(self, client_id):
-        return self.get(client_id=client_id)
+        pass
 
 
 class Application(AbstractApplication):
@@ -301,7 +215,7 @@ class Application(AbstractApplication):
         swappable = "OAUTH2_PROVIDER_APPLICATION_MODEL"
 
     def natural_key(self):
-        return (self.client_id,)
+        pass
 
 
 class AbstractGrant(models.Model):
@@ -351,13 +265,10 @@ class AbstractGrant(models.Model):
         """
         Check token expiration with timezone awareness
         """
-        if not self.expires:
-            return True
-
-        return timezone.now() >= self.expires
+        pass
 
     def redirect_uri_allowed(self, uri):
-        return uri == self.redirect_uri
+        pass
 
     def __str__(self):
         return self.code
@@ -434,16 +345,13 @@ class AbstractAccessToken(models.Model):
 
         :param scopes: An iterable containing the scopes to check or None
         """
-        return not self.is_expired() and self.allow_scopes(scopes)
+        pass
 
     def is_expired(self):
         """
         Check token expiration with timezone awareness
         """
-        if not self.expires:
-            return True
-
-        return timezone.now() >= self.expires
+        pass
 
     def allow_scopes(self, scopes):
         """
@@ -451,29 +359,21 @@ class AbstractAccessToken(models.Model):
 
         :param scopes: An iterable containing the scopes to check
         """
-        if not scopes:
-            return True
-
-        provided_scopes = set(self.scope.split())
-        resource_scopes = set(scopes)
-
-        return resource_scopes.issubset(provided_scopes)
+        pass
 
     def revoke(self):
         """
         Convenience method to uniform tokens" interface, for now
         simply remove this token from the database in order to revoke it.
         """
-        self.delete()
+        pass
 
     @property
     def scopes(self):
         """
         Returns a dictionary of allowed scope names (as keys) with their descriptions (as values)
         """
-        all_scopes = get_scopes_backend().get_all_scopes()
-        token_scopes = self.scope.split()
-        return {name: desc for name, desc in all_scopes.items() if name in token_scopes}
+        pass
 
     def __str__(self):
         return self.token
@@ -525,23 +425,7 @@ class AbstractRefreshToken(models.Model):
         """
         Mark this refresh token revoked and revoke related access token
         """
-        access_token_model = get_access_token_model()
-        access_token_database = router.db_for_write(access_token_model)
-        refresh_token_model = get_refresh_token_model()
-
-        # Use the access_token_database instead of making the assumption it is in 'default'.
-        with transaction.atomic(using=access_token_database):
-            token = refresh_token_model.objects.select_for_update().filter(pk=self.pk, revoked__isnull=True)
-            if not token:
-                return
-            self = list(token)[0]
-
-            with suppress(access_token_model.DoesNotExist):
-                access_token_model.objects.get(id=self.access_token_id).revoke()
-
-            self.access_token = None
-            self.revoked = timezone.now()
-            self.save()
+        pass
 
     def __str__(self):
         return self.token
@@ -602,16 +486,13 @@ class AbstractIDToken(models.Model):
 
         :param scopes: An iterable containing the scopes to check or None
         """
-        return not self.is_expired() and self.allow_scopes(scopes)
+        pass
 
     def is_expired(self):
         """
         Check token expiration with timezone awareness
         """
-        if not self.expires:
-            return True
-
-        return timezone.now() >= self.expires
+        pass
 
     def allow_scopes(self, scopes):
         """
@@ -619,29 +500,21 @@ class AbstractIDToken(models.Model):
 
         :param scopes: An iterable containing the scopes to check
         """
-        if not scopes:
-            return True
-
-        provided_scopes = set(self.scope.split())
-        resource_scopes = set(scopes)
-
-        return resource_scopes.issubset(provided_scopes)
+        pass
 
     def revoke(self):
         """
         Convenience method to uniform tokens' interface, for now
         simply remove this token from the database in order to revoke it.
         """
-        self.delete()
+        pass
 
     @property
     def scopes(self):
         """
         Returns a dictionary of allowed scope names (as keys) with their descriptions (as values)
         """
-        all_scopes = get_scopes_backend().get_all_scopes()
-        token_scopes = self.scope.split()
-        return {name: desc for name, desc in all_scopes.items() if name in token_scopes}
+        pass
 
     def __str__(self):
         return "JTI: {self.jti} User: {self.user_id}".format(self=self)
@@ -701,16 +574,7 @@ class AbstractDeviceGrant(models.Model):
         Check device flow session expiration and set the status to "expired" if current time
         is past the "expires" deadline.
         """
-        if self.status == self.EXPIRED:
-            return True
-
-        now = datetime.now(tz=dt_timezone.utc)
-        if now >= self.expires:
-            self.status = self.EXPIRED
-            self.save(update_fields=["status"])
-            return True
-
-        return False
+        pass
 
 
 class DeviceGrant(AbstractDeviceGrant):
@@ -737,15 +601,7 @@ class DeviceCodeResponse:
 
 
 def create_device_grant(device_request: DeviceRequest, device_response: DeviceCodeResponse) -> DeviceGrant:
-    now = datetime.now(tz=dt_timezone.utc)
-
-    return DeviceGrant.objects.create(
-        client_id=device_request.client_id,
-        device_code=device_response.device_code,
-        user_code=device_response.user_code,
-        scope=device_request.scope,
-        expires=now + timedelta(seconds=device_response.expires_in),
-    )
+    pass
 
 
 def get_application_model():
@@ -809,73 +665,7 @@ def get_refresh_token_admin_class():
 
 
 def clear_expired():
-    def batch_delete(queryset, query):
-        CLEAR_EXPIRED_TOKENS_BATCH_SIZE = oauth2_settings.CLEAR_EXPIRED_TOKENS_BATCH_SIZE
-        CLEAR_EXPIRED_TOKENS_BATCH_INTERVAL = oauth2_settings.CLEAR_EXPIRED_TOKENS_BATCH_INTERVAL
-        current_no = start_no = queryset.count()
-
-        while current_no:
-            flat_queryset = queryset.values_list("id", flat=True)[:CLEAR_EXPIRED_TOKENS_BATCH_SIZE]
-            batch_length = flat_queryset.count()
-            queryset.model.objects.filter(id__in=list(flat_queryset)).delete()
-            logger.debug(f"{batch_length} tokens deleted, {current_no - batch_length} left")
-            queryset = queryset.model.objects.filter(query)
-            time.sleep(CLEAR_EXPIRED_TOKENS_BATCH_INTERVAL)
-            current_no = queryset.count()
-
-        stop_no = queryset.model.objects.filter(query).count()
-        deleted = start_no - stop_no
-        return deleted
-
-    now = timezone.now()
-    refresh_expire_at = None
-    access_token_model = get_access_token_model()
-    refresh_token_model = get_refresh_token_model()
-    id_token_model = get_id_token_model()
-    grant_model = get_grant_model()
-    REFRESH_TOKEN_EXPIRE_SECONDS = oauth2_settings.REFRESH_TOKEN_EXPIRE_SECONDS
-
-    if REFRESH_TOKEN_EXPIRE_SECONDS:
-        if not isinstance(REFRESH_TOKEN_EXPIRE_SECONDS, timedelta):
-            try:
-                REFRESH_TOKEN_EXPIRE_SECONDS = timedelta(seconds=REFRESH_TOKEN_EXPIRE_SECONDS)
-            except TypeError:
-                e = "REFRESH_TOKEN_EXPIRE_SECONDS must be either a timedelta or seconds"
-                raise ImproperlyConfigured(e)
-        refresh_expire_at = now - REFRESH_TOKEN_EXPIRE_SECONDS
-
-    if refresh_expire_at:
-        revoked_query = models.Q(revoked__lt=refresh_expire_at)
-        revoked = refresh_token_model.objects.filter(revoked_query)
-
-        revoked_deleted_no = batch_delete(revoked, revoked_query)
-        logger.info("%s Revoked refresh tokens deleted", revoked_deleted_no)
-
-        expired_query = models.Q(access_token__expires__lt=refresh_expire_at)
-        expired = refresh_token_model.objects.filter(expired_query)
-
-        expired_deleted_no = batch_delete(expired, expired_query)
-        logger.info("%s Expired refresh tokens deleted", expired_deleted_no)
-    else:
-        logger.info("refresh_expire_at is %s. No refresh tokens deleted.", refresh_expire_at)
-
-    access_token_query = models.Q(refresh_token__isnull=True, expires__lt=now)
-    access_tokens = access_token_model.objects.filter(access_token_query)
-
-    access_tokens_delete_no = batch_delete(access_tokens, access_token_query)
-    logger.info("%s Expired access tokens deleted", access_tokens_delete_no)
-
-    id_token_query = models.Q(access_token__isnull=True, expires__lt=now)
-    id_tokens = id_token_model.objects.filter(id_token_query)
-
-    id_tokens_delete_no = batch_delete(id_tokens, id_token_query)
-    logger.info("%s Expired ID tokens deleted", id_tokens_delete_no)
-
-    grants_query = models.Q(expires__lt=now)
-    grants = grant_model.objects.filter(grants_query)
-
-    grants_deleted_no = batch_delete(grants, grants_query)
-    logger.info("%s Expired grant tokens deleted", grants_deleted_no)
+    pass
 
 
 def redirect_to_uri_allowed(uri, allowed_uris):
@@ -887,57 +677,7 @@ def redirect_to_uri_allowed(uri, allowed_uris):
     :param uri: URI to check
     :param allowed_uris: A list of URIs that are allowed
     """
-
-    if not isinstance(allowed_uris, list):
-        raise ValueError("allowed_uris must be a list")
-
-    parsed_uri = urlparse(uri)
-    uqs_set = set(parse_qsl(parsed_uri.query))
-    for allowed_uri in allowed_uris:
-        parsed_allowed_uri = urlparse(allowed_uri)
-
-        if parsed_allowed_uri.scheme != parsed_uri.scheme:
-            # match failed, continue
-            continue
-
-        """ check hostname """
-        if oauth2_settings.ALLOW_URI_WILDCARDS and parsed_allowed_uri.hostname.startswith("*"):
-            """ wildcard hostname """
-            if not parsed_uri.hostname.endswith(parsed_allowed_uri.hostname[1:]):
-                continue
-        elif parsed_allowed_uri.hostname != parsed_uri.hostname:
-            continue
-
-        # From RFC 8252 (Section 7.3)
-        # https://datatracker.ietf.org/doc/html/rfc8252#section-7.3
-        #
-        # Loopback redirect URIs use the "http" scheme
-        # [...]
-        # The authorization server MUST allow any port to be specified at the
-        # time of the request for loopback IP redirect URIs, to accommodate
-        # clients that obtain an available ephemeral port from the operating
-        # system at the time of the request.
-        allowed_uri_is_loopback = parsed_allowed_uri.scheme == "http" and parsed_allowed_uri.hostname in [
-            "127.0.0.1",
-            "::1",
-        ]
-        """ check port """
-        if not allowed_uri_is_loopback and parsed_allowed_uri.port != parsed_uri.port:
-            continue
-
-        """ check path """
-        if parsed_allowed_uri.path != parsed_uri.path:
-            continue
-
-        """ check querystring """
-        aqs_set = set(parse_qsl(parsed_allowed_uri.query))
-        if not aqs_set.issubset(uqs_set):
-            continue  # circuit break
-
-        return True
-
-    # if uris matched then it's not allowed
-    return False
+    pass
 
 
 def is_origin_allowed(origin, allowed_origins):
@@ -947,18 +687,4 @@ def is_origin_allowed(origin, allowed_origins):
     :param origin: Origin URI to check
     :param allowed_origins: A list of Origin URIs that are allowed
     """
-
-    parsed_origin = urlparse(origin)
-
-    if parsed_origin.scheme not in oauth2_settings.ALLOWED_SCHEMES:
-        return False
-
-    for allowed_origin in allowed_origins:
-        parsed_allowed_origin = urlparse(allowed_origin)
-        if (
-            parsed_allowed_origin.scheme == parsed_origin.scheme
-            and parsed_allowed_origin.netloc == parsed_origin.netloc
-        ):
-            return True
-
-    return False
+    pass

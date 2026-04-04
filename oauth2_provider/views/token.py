@@ -18,7 +18,7 @@ class AuthorizedTokensListView(LoginRequiredMixin, ListView):
         """
         Show only user's tokens
         """
-        return super().get_queryset().select_related("application").filter(user=self.request.user)
+        pass
 
 
 class AuthorizedTokenDeleteView(LoginRequiredMixin, DeleteView):
@@ -31,4 +31,4 @@ class AuthorizedTokenDeleteView(LoginRequiredMixin, DeleteView):
     model = get_access_token_model()
 
     def get_queryset(self):
-        return super().get_queryset().filter(user=self.request.user)
+        pass

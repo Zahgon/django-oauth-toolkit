@@ -12,7 +12,7 @@ def jwk_from_pem(pem_string):
     A cached version of jwcrypto.JWK.from_pem.
     Converting from PEM is expensive for large keys such as those using RSA.
     """
-    return jwk.JWK.from_pem(pem_string.encode("utf-8"))
+    pass
 
 
 # @functools.lru_cache
@@ -22,18 +22,7 @@ def get_timezone(time_zone):
 
     This is the time zone defined by settings.TIME_ZONE.
     """
-    try:
-        import zoneinfo
-    except ImportError:
-        import pytz
-
-        return pytz.timezone(time_zone)
-    else:
-        if getattr(settings, "USE_DEPRECATED_PYTZ", False):
-            import pytz
-
-            return pytz.timezone(time_zone)
-        return zoneinfo.ZoneInfo(time_zone)
+    pass
 
 
 def user_code_generator(user_code_length: int = 8) -> str:
@@ -65,19 +54,7 @@ def user_code_generator(user_code_length: int = 8) -> str:
 
     for our function we'll be using a base 32 character set
     """
-    if user_code_length < 1:
-        raise ValueError("user_code_length needs to be greater than 0")
-
-    # base32 character space
-    character_space = "0123456789ABCDEFGHIJKLMNOPQRSTUV"
-
-    # being explicit with length
-    user_code = [""] * user_code_length
-
-    for i in range(user_code_length):
-        user_code[i] = random.choice(character_space)
-
-    return "".join(user_code)
+    pass
 
 
 def set_oauthlib_user_to_device_request_user(request: Request) -> None:
@@ -94,9 +71,4 @@ def set_oauthlib_user_to_device_request_user(request: Request) -> None:
     create_token_response where we have the oauthlib Request object which is what's used
     to populate the user field in the device model
     """
-    # Since this function is used in the settings module, it will lead to circular imports
-    # since django isn't fully initialised yet when settings run
-    from oauth2_provider.models import DeviceGrant, get_device_grant_model
-
-    device: DeviceGrant = get_device_grant_model().objects.get(device_code=request._params["device_code"])
-    request.user = device.user
+    pass

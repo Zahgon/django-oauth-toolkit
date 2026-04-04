@@ -36,15 +36,14 @@ class BaseScopes:
 
 class SettingsScopes(BaseScopes):
     def get_all_scopes(self):
-        return oauth2_settings.SCOPES
+        pass
 
     def get_available_scopes(self, application=None, request=None, *args, **kwargs):
-        return oauth2_settings._SCOPES
+        pass
 
     def get_default_scopes(self, application=None, request=None, *args, **kwargs):
-        return oauth2_settings._DEFAULT_SCOPES
+        pass
 
 
 def get_scopes_backend():
-    scopes_class = oauth2_settings.SCOPES_BACKEND_CLASS
-    return scopes_class()
+    pass

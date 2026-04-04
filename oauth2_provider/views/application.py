@@ -14,7 +14,7 @@ class ApplicationOwnerIsUserMixin(LoginRequiredMixin):
     fields = "__all__"
 
     def get_queryset(self):
-        return get_application_model().objects.filter(user=self.request.user)
+        pass
 
 
 class ApplicationRegistration(LoginRequiredMixin, CreateView):
@@ -28,25 +28,10 @@ class ApplicationRegistration(LoginRequiredMixin, CreateView):
         """
         Returns the form class for the application model
         """
-        return modelform_factory(
-            get_application_model(),
-            fields=(
-                "name",
-                "client_id",
-                "client_secret",
-                "hash_client_secret",
-                "client_type",
-                "authorization_grant_type",
-                "redirect_uris",
-                "post_logout_redirect_uris",
-                "allowed_origins",
-                "algorithm",
-            ),
-        )
+        pass
 
     def form_valid(self, form):
-        form.instance.user = self.request.user
-        return super().form_valid(form)
+        pass
 
 
 class ApplicationDetail(ApplicationOwnerIsUserMixin, DetailView):
@@ -89,18 +74,4 @@ class ApplicationUpdate(ApplicationOwnerIsUserMixin, UpdateView):
         """
         Returns the form class for the application model
         """
-        return modelform_factory(
-            get_application_model(),
-            fields=(
-                "name",
-                "client_id",
-                "client_secret",
-                "hash_client_secret",
-                "client_type",
-                "authorization_grant_type",
-                "redirect_uris",
-                "post_logout_redirect_uris",
-                "allowed_origins",
-                "algorithm",
-            ),
-        )
+        pass

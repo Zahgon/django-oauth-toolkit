@@ -22,11 +22,7 @@ class OAuth2ResponseRedirect(HttpResponse):
 
     @property
     def url(self):
-        return self["Location"]
+        pass
 
     def validate_redirect(self, redirect_to):
-        parsed = urlparse(str(redirect_to))
-        if not parsed.scheme:
-            raise DisallowedRedirect("OAuth2 redirects require a URI scheme.")
-        if parsed.scheme not in self.allowed_schemes:
-            raise DisallowedRedirect("Redirect to scheme {!r} is not permitted".format(parsed.scheme))
+        pass
